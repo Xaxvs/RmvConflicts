@@ -20,6 +20,9 @@ public class SecurityConfig {
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) {
+    String[] downloadPaths = {
+      "/desktop/download", "/desktop/download/windows-x64.exe", "/desktop/download/windows-arm64.exe"
+    };
     http.csrf(AbstractHttpConfigurer::disable)
         .cors(Customizer.withDefaults())
         .sessionManagement(
@@ -28,8 +31,13 @@ public class SecurityConfig {
             ex.authenticationEntryPoint(
                 (req, res, e) -> res.sendError(HttpServletResponse.SC_UNAUTHORIZED)))
         .authorizeHttpRequests(auth ->
-            auth.requestMatchers(HttpMethod.POST, "/users", "/users/login", "/auth")
+            auth.requestMatchers(HttpMethod.POST, "/users", "/users/login", "/auth",
+                                     "/desktop/register", "/desktop/login")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, downloadPaths).permitAll()
+                .requestMatchers(HttpMethod.HEAD, downloadPaths).permitAll()
+                .requestMatchers(HttpMethod.GET, "/desktop/me").authenticated()
+                .requestMatchers("/desktop", "/desktop/**").denyAll()
                 .requestMatchers("/error")
                 .permitAll()
                 .anyRequest()

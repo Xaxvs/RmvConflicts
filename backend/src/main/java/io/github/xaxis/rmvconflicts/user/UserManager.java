@@ -24,20 +24,18 @@ public class UserManager {
     this.passwordEncoder = passwordEncoder;
   }
 
-  public boolean userExistsByEmail(String email) {
-    return userRepository.existsByEmail(email.trim().toLowerCase(Locale.ROOT));
-  }
-
-  public boolean userExistsByUsername(String username) {
-    return userRepository.existsByUsername(username.trim().toLowerCase(Locale.ROOT));
-  }
-
-  public User createUser(String displayName, String email, String passwordHash) {
-    return userRepository.save(
-        new User(
-            displayName.trim().toLowerCase(Locale.ROOT),
-            email.trim().toLowerCase(Locale.ROOT),
-            passwordEncoder.encode(passwordHash)));
+  @Transactional
+  public User createUser(String displayName, String email, String password) {
+    String username = displayName.trim().toLowerCase(Locale.ROOT);
+    String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+    // Serialize registrations for the same identity across API processes. Older
+    // databases enforce uniqueness on username alone. Always lock username first.
+    userRepository.lockRegistrationKey(1, username);
+    userRepository.lockRegistrationKey(2, normalizedEmail);
+    if (userRepository.existsByUsername(username) || userRepository.existsByEmail(normalizedEmail)) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Username or email is already in use");
+    }
+    return userRepository.save(new User(username, normalizedEmail, passwordEncoder.encode(password)));
   }
 
   @Transactional

@@ -18,7 +18,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/users")
 public class UserController {
 
   private final UserManager userManager;
@@ -39,13 +38,13 @@ public class UserController {
         user.getStatus());
   }
 
-  @DeleteMapping("/{id}")
+  @DeleteMapping("/users/{id}")
   public void deleteUser(@PathVariable @NotNull Long id) {
     userManager.deleteUser(id);
   }
 
-  @PostMapping("/login")
-  public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest loginRequest) {
+  @PostMapping({"/users/login", "/desktop/login"})
+  public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest loginRequest) {
     User user = userManager.login(loginRequest.email(), loginRequest.password());
     if (user == null) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -54,33 +53,27 @@ public class UserController {
     return ResponseEntity.ok(new AuthResponse(token, toUserResponse(user)));
   }
 
-  @PostMapping
+  @PostMapping({"/users", "/desktop/register"})
   public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserRequest userRequest) {
-
-    if (userManager.userExistsByEmail(userRequest.email())
-        || userManager.userExistsByUsername(userRequest.displayName())) {
-      return ResponseEntity.status(HttpStatus.CONFLICT).build();
-    }
-
     User user =
         userManager.createUser(
             userRequest.displayName(), userRequest.email(), userRequest.password());
     return ResponseEntity.status(HttpStatus.CREATED).body(toUserResponse(user));
   }
 
-  @GetMapping("/me")
+  @GetMapping({"/users/me", "/desktop/me"})
   public UserResponse getCurrentUser(Authentication auth) {
     User user = userManager.getUserByUsername(auth.getName());
     return toUserResponse(user);
   }
 
-  @GetMapping("/{id}")
+  @GetMapping("/users/{id}")
   public UserResponse getUser(@PathVariable @NotNull Long id) {
     User user = userManager.getUser(id);
     return toUserResponse(user);
   }
 
-  @GetMapping
+  @GetMapping("/users")
   public ResponseEntity<PageResponse<UserResponse>> getAgents(
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size,
