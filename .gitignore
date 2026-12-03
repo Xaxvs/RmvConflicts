@@ -41,3 +41,4 @@ mvnw.cmd
 /backend/src/main/resources/desktop-downloads
 backend/src/main/resources/desktop-downloads/windows-arm64.exe
 backend/src/main/resources/desktop-downloads/windows-x64.exe
+/backend/src/main/resources/desktop-downloads
